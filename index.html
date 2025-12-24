@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>INFINITY RNG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Rajdhani:wght@300;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #020202; --panel: #0d0d0d; --accent: #00f2ff; --gold: #ffcc00; --essence: #bc13fe; --text: #e0e0e0; }
+        body { background: var(--bg); color: var(--text); font-family: 'Rajdhani', sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; overflow-x: hidden; }
+        h1, h2, h3, .luck-val, #rarity-name { font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: 2px; }
+        .top-bar { width: 100%; padding: 15px; background: var(--panel); display: flex; justify-content: space-around; border-bottom: 1px solid #222; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.5); align-items: center; }
+        .stat-box { text-align: center; }
+        .label { font-size: 10px; color: #666; display: block; }
+        .val { font-size: 18px; font-weight: 700; color: var(--accent); }
+        .essence-box { margin: 20px 0; padding: 10px 30px; border-radius: 50px; background: rgba(188, 19, 254, 0.1); border: 1px solid var(--essence); color: var(--essence); font-weight: bold; font-size: 20px; box-shadow: 0 0 15px rgba(188, 19, 254, 0.2); position: relative; }
+        #sync-light { position: absolute; right: -25px; top: 50%; transform: translateY(-50%); font-size: 10px; opacity: 0; transition: 0.2s; color: var(--accent); }
+        #best-container { width: 320px; padding: 15px; border: 1px solid var(--gold); background: rgba(255, 204, 0, 0.03); text-align: center; margin-bottom: 20px; position: relative; }
+        #best-container::before { content: "RECORD"; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--bg); padding: 0 10px; font-size: 10px; color: var(--gold); }
+        #best-name { font-size: 1.2rem; color: var(--gold); font-weight: 900; }
+        .display-unit { height: 35vh; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; }
+        #rarity-name { font-size: 3.5rem; font-weight: 900; margin: 0; text-align: center; transition: 0.1s; min-height: 1.2em; }
+        #rarity-odds { font-size: 1.1rem; color: #444; margin-top: 10px; }
+        .btn-main { padding: 18px 50px; background: var(--accent); color: #000; font-weight: 900; border: none; cursor: pointer; border-radius: 0; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%); transition: 0.3s; margin-bottom: 30px; font-family: 'Orbitron', sans-serif; }
+        .btn-main:hover { background: #fff; transform: scale(1.05); }
+        .btn-main.active { background: #ff0055; color: #fff; }
+        .shop { width: 90%; max-width: 600px; background: var(--panel); border: 1px solid #222; padding: 20px; margin-bottom: 50px; }
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-top: 15px; }
+        .item { background: #050505; padding: 15px; border: 1px solid #1a1a1a; text-align: center; transition: 0.3s; }
+        .item:hover { border-color: var(--essence); }
+        .item-mult { font-size: 1.5rem; color: var(--accent); font-weight: bold; }
+        .item-cost { font-size: 11px; color: #666; margin: 5px 0; }
+        .buy-btn { width: 100%; padding: 8px; background: var(--essence); color: #fff; border: none; cursor: pointer; font-weight: bold; font-family: 'Rajdhani'; }
+        .buy-btn:disabled { background: #222; color: #444; cursor: not-allowed; }
+        .leaderboard { width: 90%; max-width: 600px; margin-bottom: 50px; background: #000; border: 1px solid #111; padding: 20px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #111; font-size: 14px; }
+        .glitch { animation: g 0.15s infinite; color: #ff00ea; text-shadow: 2px 0 var(--accent); }
+        @keyframes g { 0% { transform: skew(2deg); } 50% { transform: skew(-2deg); } 100% { transform: skew(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="stat-box"><span class="label">IDENTIFIER</span><span class="val" id="player-id">...</span></div>
+        <div class="stat-box"><span class="label">LUCK ENGINE</span><span class="val" id="stat-luck">1.0X</span></div>
+        <div class="stat-box"><span class="label">ITERATIONS</span><span class="val" id="stat-rolls">0</span></div>
+    </div>
+
+    <div class="essence-box">
+        ✧ <span id="stat-essence">0</span> ESSENCE
+        <span id="sync-light">● SYNC</span>
+    </div>
+
+    <div id="best-container">
+        <div id="best-name">STILL SEEKING...</div>
+    </div>
+
+    <div class="display-unit">
+        <h1 id="rarity-name">INITIALIZING</h1>
+        <div id="rarity-odds">AWAITING INPUT</div>
+    </div>
+
+    <button class="btn-main" id="toggle-btn" onclick="toggleAuto()">START AUTO-ROLL</button>
+
+    <div class="shop">
+        <h3 style="margin:0; color:var(--essence)">UPGRADE MODULES</h3>
+        <div class="shop-grid" id="shop-grid"></div>
+    </div>
+
+    <div class="leaderboard">
+        <h3 style="margin:0 0 15px 0; color:#444">LOCAL TOP 10 DATA</h3>
+        <div id="lb-content"></div>
+    </div>
+
+    <script>
+        let rolls = 0, pBestOdds = 0, isAuto = false, essence = 0, currentLuck = 1.0;
+        const myId = "INF-" + Math.floor(Math.random() * 89999 + 10000);
+        const prefixes = ["Dull", "Standard", "Refined", "Ancient", "Lost", "Astral", "Void", "Divine", "Eternal", "Omega", "Absolute", "Infinity"];
+        const cores = ["Matter", "Shard", "Relic", "Star", "Nebula", "Void", "Reality", "Soul", "Truth", "Singularity", "Epoch"];
+        const luckTiers = [{m:1.5, c:150}, {m:2.0, c:750}, {m:3.0, c:3000}, {m:5.0, c:12000}, {m:10.0, c:60000}];
+        let lbData = [];
+
+        function init() {
+            document.getElementById('player-id').innerText = myId;
+            renderShop();
+            renderLB();
+            if(localStorage.getItem('inf_save')) loadData();
+            // Start the 1-second Autosave loop
+            setInterval(autoSave, 1000);
+        }
+
+        function autoSave() {
+            const saveObj = { rolls, essence, currentLuck, pBestOdds, pBestName: document.getElementById('best-name').innerText, lbData };
+            localStorage.setItem('inf_save', JSON.stringify(saveObj));
+            
+            // Visual feedback
+            const light = document.getElementById('sync-light');
+            light.style.opacity = 1;
+            setTimeout(() => { light.style.opacity = 0; }, 300);
+        }
+
+        function loadData() {
+            const data = JSON.parse(localStorage.getItem('inf_save'));
+            if (data) {
+                rolls = data.rolls; essence = data.essence; currentLuck = data.currentLuck;
+                pBestOdds = data.pBestOdds; lbData = data.lbData || [];
+                document.getElementById('best-name').innerText = data.pBestName;
+                updateStats(); renderShop(); renderLB();
+            }
+        }
+
+        function renderShop() {
+            document.getElementById('shop-grid').innerHTML = luckTiers.map(t => `
+                <div class="item">
+                    <div class="item-mult">${t.m}x</div>
+                    <div class="item-cost">${t.c.toLocaleString()} ESSENCE</div>
+                    <button class="buy-btn" onclick="buyLuck(${t.m}, ${t.c})" ${currentLuck >= t.m ? 'disabled' : ''}>
+                        ${currentLuck >= t.m ? 'INSTALLED' : 'PURCHASE'}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function buyLuck(m, c) {
+            if (essence >= c) {
+                essence -= c;
+                currentLuck = m;
+                updateStats();
+                renderShop();
+                autoSave();
+            }
+        }
+
+        function roll() {
+            rolls++;
+            let resLevel = 1;
+            for (let i = 1000; i >= 1; i--) {
+                let odds = Math.max(1, Math.floor((Math.pow(1.6, i * 0.4) + (i * 10)) / currentLuck));
+                if (Math.floor(Math.random() * odds) === 0) { resLevel = i; break; }
+            }
+            const actualOdds = Math.floor(Math.pow(1.6, resLevel * 0.4) + (resLevel * 10));
+            const name = resLevel === 1000 ? "INFINITY" : `${prefixes[Math.floor((resLevel/1001)*prefixes.length)]} ${cores[Math.floor((resLevel/1001)*cores.length)]} [${resLevel}]`;
+            essence += Math.floor(resLevel / 1.5);
+            display(name, actualOdds, resLevel);
+            updateStats();
+        }
+
+        function display(name, odds, lvl) {
+            const n = document.getElementById('rarity-name');
+            n.classList.remove('glitch');
+            if(lvl > 600) {
+                n.innerText = "CRITICAL FIND";
+                n.classList.add('glitch');
+                setTimeout(() => { n.innerText = name; }, 400);
+            } else { n.innerText = name; }
+            document.getElementById('rarity-odds').innerText = `1 IN ${odds.toLocaleString()}`;
+            if (odds > pBestOdds) {
+                pBestOdds = odds;
+                document.getElementById('best-name').innerText = name;
+                updateLB(name, odds);
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('stat-rolls').innerText = rolls.toLocaleString();
+            document.getElementById('stat-essence').innerText = essence.toLocaleString();
+            document.getElementById('stat-luck').innerText = currentLuck.toFixed(1) + "X";
+        }
+
+        function updateLB(name, odds) {
+            lbData.push({name, odds});
+            lbData.sort((a,b) => b.odds - a.odds);
+            lbData = lbData.slice(0, 10);
+            renderLB();
+        }
+
+        function renderLB() {
+            document.getElementById('lb-content').innerHTML = lbData.map((d, i) => `
+                <div class="lb-row">
+                    <span style="color:#444">#${i+1}</span>
+                    <span>${d.name}</span>
+                    <span style="color:var(--accent)">1:${d.odds.toLocaleString()}</span>
+                </div>
+            `).join('');
+        }
+
+        function toggleAuto() {
+            isAuto = !isAuto;
+            const b = document.getElementById('toggle-btn');
+            b.innerText = isAuto ? "TERMINATE AUTO" : "START AUTO-ROLL";
+            b.classList.toggle('active', isAuto);
+            if(isAuto) loop();
+        }
+
+        function loop() { if(isAuto) { roll(); setTimeout(loop, 1500); } }
+
+        init();
+    </script>
+</body>
+</html>
